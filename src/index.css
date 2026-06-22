@@ -1,0 +1,36 @@
+/* src/index.css — Gaya global dasar untuk Love Letter Surprise.
+ *
+ * Aplikasi menyusun lapisan penuh-viewport (BackgroundLayer z-index 0 di
+ * belakang ContentLayer z-index 10) yang diposisikan `fixed`. Berkas ini hanya
+ * menyediakan reset dasar + tinggi penuh; seluruh warna komponen bersumber dari
+ * Palet_Romantis (lihat src/lib/palette.js, Req 10.1). */
+
+:root {
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  font: 18px/1.45 var(--sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Latar dasar gelap agar lapisan latar romantis menonjol sebelum render. */
+  background-color: #1a0a12;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  min-height: 100svh;
+}
+
+body {
+  /* Cegah scrollbar dari lapisan penuh-viewport yang fixed. */
+  overflow: hidden;
+}

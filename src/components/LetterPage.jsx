@@ -85,13 +85,13 @@ export default function LetterPage({ page }) {
         // Bingkai dekoratif tepi kertas (Req 4.1, 4.2).
         border: `2px solid ${C_TUA}`,
         boxShadow: '0 12px 30px rgba(201, 24, 74, 0.30)',
-        // Padding responsif menyisakan ruang aman agar dekorasi tepi tak menumpuk teks (Req 4.4).
-        padding: 'clamp(28px, 6vw, 48px)',
         boxSizing: 'border-box',
-        // Scroll vertikal di dalam kartu untuk surat panjang; horizontal tetap tersembunyi (Req 4.4).
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        WebkitOverflowScrolling: 'touch',
+        // Kartu luar TIDAK ikut scroll: dekorasi tepi terpaku membingkai kartu dan
+        // di-clip oleh overflow hidden, bukan ikut ter-scroll bersama teks (Req 4.4).
+        overflow: 'hidden',
+        // Kolom flex agar area teks bagian dalam dibatasi tinggi kartu & bisa scroll (Req 4.4).
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
       {/* Garis bingkai dalam dekoratif; di belakang teks & tak mengganggu (Req 4.1, 4.4). */}
@@ -132,8 +132,25 @@ export default function LetterPage({ page }) {
         />
       </svg>
 
-      {/* Area konten teks: berada di atas dekorasi (zIndex 1) & selalu terbaca penuh (Req 4.4). */}
-      <div style={{ position: 'relative', zIndex: 1 }}>
+      {/* Area konten teks: area scroll dalam yang dibatasi tinggi kartu (flex 1 1 auto
+          + minHeight 0). Dekorasi tepi tetap terpaku karena berada di kartu luar,
+          sementara hanya teks ini yang ter-scroll & selalu terbaca penuh (Req 4.4). */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          flex: '1 1 auto',
+          minHeight: 0,
+          width: '100%',
+          // Scroll vertikal untuk surat panjang; horizontal tetap tersembunyi (Req 4.4).
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+          // Padding responsif (≥28px) menjaga teks di dalam bingkai dashed inset:16 (Req 4.4).
+          padding: 'clamp(28px, 6vw, 48px)',
+          boxSizing: 'border-box',
+        }}
+      >
         <p
           style={{
             margin: 0,

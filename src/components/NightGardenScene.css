@@ -990,8 +990,14 @@
 @keyframes love{50%{fill:rgb(255,77,109);opacity:1;}}
 
 @media (max-width: 600px) {
-  .night-garden .flowers { transform: scale(0.6); }
+  .night-garden .flowers {
+    transform: scale(1.25);
+    transform-origin: bottom center;
+  }
 }
-@media (max-width: 380px) {
-  .night-garden .flowers { transform: scale(0.5); }
+@media (max-width: 400px) {
+  .night-garden .flowers {
+    transform: scale(1.45);
+    transform-origin: bottom center;
+  }
 }

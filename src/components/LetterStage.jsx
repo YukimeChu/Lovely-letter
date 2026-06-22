@@ -57,7 +57,9 @@ export default function LetterStage({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 24,
+        gap: 'clamp(14px, 3vh, 24px)',
+        padding: 'clamp(12px, 4vw, 24px)',
+        boxSizing: 'border-box',
         zIndex: 10,
       }}
     >

@@ -65,10 +65,10 @@ export function waxSealGeometry() {
   }
 }
 
-// Dimensi Amplop (px) diturunkan dari rasio badan (Req 1.6). Tinggi sebagai basis,
-// lebar = tinggi × rasio. Titik pusat akan berada di pusat viewport (Req 1.1).
-const ENVELOPE_H = 240
-const ENVELOPE_W = Math.round(ENVELOPE_H * envelopeBodyAspect())
+// Rasio badan Amplop (Req 1.6) tetap dipertahankan sebagai sumber kebenaran
+// aspek 1.5; sizing piksel tetap kini digantikan oleh ukuran responsif berbasis
+// viewport pada wadah Amplop (lihat render) agar muat di layar ponsel. Titik
+// pusat tetap berada di pusat viewport (Req 1.1).
 
 // Durasi animasi dalam rentang valid 0,5–2 dtk (Req 2.1, 2.2).
 const OPEN_DURATION_S = 1.0 // animasi terbukanya Amplop
@@ -93,7 +93,10 @@ const PHASE = {
 // (Req 1.2) dan tampil penuh (tidak terpotong). Dapat diklik bila aktif.
 function WaxSeal({ onClick, interactive, visible }) {
   const geo = waxSealGeometry()
-  const SIZE = 88 // lebar = tinggi (widthEqualsHeight) → bundar sempurna.
+  // Ukuran segel responsif (CSS length): mengecil di layar sempit namun tetap
+  // bundar (widthEqualsHeight). SIZE adalah string panjang CSS sehingga dipakai
+  // langsung sebagai width/height dan dalam calc() untuk offset pemusatan.
+  const SIZE = 'clamp(60px, 22vmin, 88px)'
   return (
     <motion.button
       type="button"
@@ -116,8 +119,8 @@ function WaxSeal({ onClick, interactive, visible }) {
         // Sebagai gantinya, offset titik kiri-atas sebesar setengah SIZE memakai
         // calc() agar pusat segel berhimpit tepat dengan pusat Amplop (toleransi
         // ≤ 2%, Req 1.2). Diturunkan dari SIZE agar tetap benar bila SIZE berubah.
-        top: `calc(50% - ${SIZE / 2}px)`,
-        left: `calc(50% - ${SIZE / 2}px)`,
+        top: `calc(50% - (${SIZE}) / 2)`,
+        left: `calc(50% - (${SIZE}) / 2)`,
         width: SIZE,
         height: SIZE, // = width → bundar (geo.widthEqualsHeight).
         borderRadius: geo.shape === 'circle' ? '50%' : 0,
@@ -273,13 +276,14 @@ export default function EnvelopeStage({
     >
       <FailedAssetsIndicator failedAssets={failedAssets} />
 
-      {/* Wadah Amplop berukuran tetap (rasio ∈ [1.3,1.8], Req 1.6); relatif untuk
-          penempatan flap/seal/surat. perspective memberi kedalaman 3D pada flap. */}
+      {/* Wadah Amplop responsif (rasio tetap 1.5 ∈ [1.3,1.8], Req 1.6); mengecil
+          di layar sempit memakai min()/calc agar muat di viewport ponsel. Relatif
+          untuk penempatan flap/seal/surat. perspective memberi kedalaman 3D flap. */}
       <div
         style={{
           position: 'relative',
-          width: ENVELOPE_W,
-          height: ENVELOPE_H,
+          width: 'min(360px, 86vw)',
+          height: 'min(240px, calc(86vw / 1.5))',
           perspective: 1200,
           // Drop shadow halus di bawah amplop untuk kedalaman (Req 1.6).
           filter: 'drop-shadow(0 18px 28px rgba(80, 8, 30, 0.30))',
@@ -304,8 +308,8 @@ export default function EnvelopeStage({
           initial={false}
           animate={
             isLetterOut
-              ? { y: -ENVELOPE_H * 0.92, opacity: 1, scale: 1 }
-              : { y: 0, opacity: 0, scale: 0.96 }
+              ? { y: '-96%', opacity: 1, scale: 1 }
+              : { y: '0%', opacity: 0, scale: 0.96 }
           }
           transition={{
             duration: reducedMotion ? 0.5 : LETTER_EXIT_DURATION_S,
@@ -317,7 +321,7 @@ export default function EnvelopeStage({
             left: '9%',
             right: '9%',
             bottom: '12%',
-            height: ENVELOPE_H * 0.84,
+            height: '84%',
             borderRadius: 6,
             background: `linear-gradient(180deg, #FFFFFF 0%, #FFF7F0 70%, ${C_PEACH} 100%)`,
             border: `1px solid ${C_MUDA_LEMBUT}`,

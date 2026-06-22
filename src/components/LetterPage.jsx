@@ -75,8 +75,9 @@ export default function LetterPage({ page }) {
     <div
       style={{
         position: 'relative',
-        width: 'min(86vw, 520px)',
-        minHeight: 'min(70vh, 420px)',
+        width: 'min(92vw, 520px)',
+        // Batasi tinggi kartu agar surat panjang bisa di-scroll DI DALAM kartu (Req 4.4).
+        maxHeight: 'min(72vh, 560px)',
         // Latar kertas dari anggota terang palet (Req 4.2); teks AA (Req 4.3).
         background: bgColor,
         color: textColor,
@@ -84,10 +85,13 @@ export default function LetterPage({ page }) {
         // Bingkai dekoratif tepi kertas (Req 4.1, 4.2).
         border: `2px solid ${C_TUA}`,
         boxShadow: '0 12px 30px rgba(201, 24, 74, 0.30)',
-        // Padding besar menyisakan ruang aman agar dekorasi tepi tak menumpuk teks (Req 4.4).
-        padding: '48px 44px',
+        // Padding responsif menyisakan ruang aman agar dekorasi tepi tak menumpuk teks (Req 4.4).
+        padding: 'clamp(28px, 6vw, 48px)',
         boxSizing: 'border-box',
-        overflow: 'hidden',
+        // Scroll vertikal di dalam kartu untuk surat panjang; horizontal tetap tersembunyi (Req 4.4).
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
       }}
     >
       {/* Garis bingkai dalam dekoratif; di belakang teks & tak mengganggu (Req 4.1, 4.4). */}
@@ -136,7 +140,7 @@ export default function LetterPage({ page }) {
             // Font tulisan tangan romantis namun tetap terbaca untuk paragraf
             // panjang (Caveat punya x-height besar) (Req 4.1).
             fontFamily: "'Caveat', cursive",
-            fontSize: 26,
+            fontSize: 'clamp(20px, 5.2vw, 26px)',
             lineHeight: 1.6,
             whiteSpace: 'pre-wrap',
             // Pakai warna teks token agar kontras AA terjaga (Req 4.3).

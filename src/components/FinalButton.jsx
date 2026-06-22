@@ -42,15 +42,15 @@ export default function FinalButton({
         appearance: 'none',
         border: `2px solid ${C_TUA}`,
         borderRadius: 999,
-        padding: '12px 26px',
-        fontSize: 15,
+        padding: 'clamp(10px,2.6vw,12px) clamp(20px,5.5vw,26px)',
+        fontSize: 'clamp(14px,3.6vw,15px)',
         fontWeight: 700,
         color: '#FFFFFF',
         background: `linear-gradient(160deg, ${C_MERAH}, ${C_TUA})`,
         boxShadow: '0 6px 18px rgba(201, 24, 74, 0.35)',
         opacity: isLocked ? 0.6 : 1,
         cursor: isLocked ? 'default' : 'pointer',
-        maxWidth: '70vw',
+        maxWidth: 'min(86vw, 420px)',
         whiteSpace: 'normal',
       }}
     >

@@ -23,11 +23,11 @@ import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion.js'
 // Konten Halaman_Surat (placeholder; teks asli diisi belakangan — Req 3.6).
 // Bentuk tiap halaman: { id: number, body: string } sesuai konsumsi LetterPage.
 const LETTER_PAGES = [
-  { id: 0, body: '"Teruntuk Caturika Gendis, Hai, Rika. Waktu kerasa berjalan beda sejak ada kamu. Dulu, aku selalu mikir kalau dunia ini cuma arena yang keras, tempat di mana aku dipaksa keadaan buat terus berlari sendirian tanpa ada ruang buat sekadar istirahat. Tapi kehadiran kamu perlahan ngerubah sudut pandangku, Rik. Kamu bawa warna baru di hidupku yang sebelumnya cuma terasa monokrom dan melelahkan. Di balik semua senyum manis dan obrolan kita, aku nemuin satu hal yang lama banget hilang dari hidupku: tempat yang bikin aku merasa tenang buat narik napas panjang. Makasih ya, udah berani bawa cahaya masuk ke duniaku yang dulunya cuma berisi gelap dan berantakan."' },
+  { id: 0, body: '[PLACEHOLDER 1]' },
 
-  { id: 1, body: '"Jujur, hari di mana aku mutusin buat cerita semua realita pahitku ke kamu adalah momen yang paling menakutkan. Laki-laki mana yang ngga takut kehilangan perempuan yang dia sayang karena keadaannya sendiri? Tapi respons kamu hari itu bener-bener di luar dugaanku. Makasih ya, Rik. Makasih udah milih buat stay, makasih udah mau dengerin, dan ngga mundur sejengkal pun waktu aku tunjukin seberapa hancurnya duniaku kemarin. Cara kamu nerima semua kekuranganku tanpa menghakimi sama sekali itu bikin hatiku penuh. Di detik itu aku sadar, laki-laki berantakan ini ternyata masih pantas buat disayang dan dihargai oleh perempuan sehebat kamu."' },
+  { id: 1, body: '[PLACEHOLDER 2' },
 
-  { id: 2, body: '"Aku tahu, aku belum bisa nawarin kemewahan saat ini. Jalanku ke depan mungkin masih panjang, terjal, dan keras. Tapi satu hal yang bisa aku garansi ke kamu: selama kamu masih bersedia nemenin prosesku dari bawah, aku janji bakal bertarung mati-matian buat masa depan kita. Aku bakal terus berusaha ngebangun semuanya sebaik mungkin, biar suatu hari nanti aku bisa jadi tempat bersandar paling aman buat kamu. Sampai ketemu di kencan kita nanti ya. Tetap jadi Waguri-ku yang paling manis. I love you, Rika."' },
+  { id: 2, body: '[PLACEHOLDER 3]' },
 ]
 
 // Nilai konfigurasi yang sudah di-resolve (fallback aman — Req 5.2/5.3, 6.3/6.5).

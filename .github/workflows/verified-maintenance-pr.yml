@@ -1,4 +1,3 @@
-
 name: Verified Maintenance PR
 
 on:
@@ -61,16 +60,13 @@ jobs:
           PR_BODY: ${{ inputs.pr_body }}
         with:
           script: |
-            const api = require("@octokit/rest");
-            const { Octokit } = api;
-
             if (!process.env.MAIN_TOKEN) {
               throw new Error("MAIN_TOKEN is missing");
             }
 
-            const client = new Octokit({
-              auth: process.env.MAIN_TOKEN
-            });
+            const client = github.getOctokit(
+              process.env.MAIN_TOKEN
+            );
 
             const { owner, repo } = context.repo;
             const path = process.env.FILE_PATH;

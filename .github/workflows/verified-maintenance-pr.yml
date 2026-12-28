@@ -30,7 +30,7 @@ on:
       pr_body:
         description: Pull request description
         required: true
-        default: "Correct the documented Node.js requirement to match the project dependencies."
+        default: "Correct the documented Node.js requirement to match Vite 8."
         type: string
 
 permissions:
@@ -48,9 +48,10 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # 1. Create the PR using the main account token.
       - name: Create PR as 21xthSerenade
         id: create_pr
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           MAIN_TOKEN: ${{ secrets.MAIN_TOKEN }}
           FILE_PATH: ${{ inputs.file_path }}
@@ -58,23 +59,23 @@ jobs:
           REPLACEMENT_TEXT: ${{ inputs.replacement_text }}
           PR_TITLE: ${{ inputs.pr_title }}
           PR_BODY: ${{ inputs.pr_body }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         with:
+          github-token: ${{ secrets.MAIN_TOKEN }}
           script: |
             if (!process.env.MAIN_TOKEN) {
               throw new Error("MAIN_TOKEN is missing");
             }
-
-            const client = github.getOctokit(
-              process.env.MAIN_TOKEN
-            );
 
             const { owner, repo } = context.repo;
             const path = process.env.FILE_PATH;
             const search = process.env.SEARCH_TEXT;
             const replacement = process.env.REPLACEMENT_TEXT;
 
+            // Restrict editable paths.
             if (
               !path ||
+              path.startsWith("/") ||
               path.split("/").includes("..") ||
               !(
                 path === "README.md" ||
@@ -89,48 +90,64 @@ jobs:
               throw new Error("Invalid replacement");
             }
 
+            // Read current main branch.
             const { data: base } =
-              await client.rest.repos.getBranch({
-                owner, repo, branch: "main"
+              await github.rest.repos.getBranch({
+                owner,
+                repo,
+                branch: "main"
               });
 
             const { data: file } =
-              await client.rest.repos.getContent({
-                owner, repo, path, ref: "main"
+              await github.rest.repos.getContent({
+                owner,
+                repo,
+                path,
+                ref: "main"
               });
 
-            if (Array.isArray(file) || file.type !== "file") {
-              throw new Error("Target is not a file");
+            if (
+              Array.isArray(file) ||
+              file.type !== "file" ||
+              file.encoding !== "base64"
+            ) {
+              throw new Error("Target is not a supported file");
             }
 
             const original = Buffer.from(
-              file.content, "base64"
+              file.content,
+              "base64"
             ).toString("utf8");
 
+            // Require exactly one match.
             const occurrences =
               original.split(search).length - 1;
 
             if (occurrences !== 1) {
               throw new Error(
-                `Expected one match, found ${occurrences}`
+                `Expected exactly one match, found ${occurrences}`
               );
             }
 
             const updated = original.replace(
-              search, replacement
+              search,
+              replacement
             );
 
+            // Unique branch, including workflow reruns.
             const branch =
-              `automation/maintenance-${context.runId}`;
+              `automation/maintenance-${context.runId}-${process.env.RUN_ATTEMPT}`;
 
-            await client.rest.git.createRef({
+            // Create branch from current main.
+            await github.rest.git.createRef({
               owner,
               repo,
               ref: `refs/heads/${branch}`,
               sha: base.commit.sha
             });
 
-            await client.rest.repos.createOrUpdateFileContents({
+            // Commit the actual file change.
+            await github.rest.repos.createOrUpdateFileContents({
               owner,
               repo,
               path,
@@ -140,8 +157,9 @@ jobs:
               branch
             });
 
+            // Open pull request.
             const { data: pr } =
-              await client.rest.pulls.create({
+              await github.rest.pulls.create({
                 owner,
                 repo,
                 title: process.env.PR_TITLE,
@@ -153,16 +171,20 @@ jobs:
             core.setOutput("branch", branch);
             core.setOutput("number", String(pr.number));
 
-            core.notice(`Created PR ${pr.html_url}`);
+            core.notice(
+              `PR created by ${pr.user.login}: ${pr.html_url}`
+            );
 
+      # 2. Checkout the proposed branch.
       - name: Checkout proposed change
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.create_pr.outputs.branch }}
           persist-credentials: false
 
+      # 3. Install Node.js for project validation.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -170,55 +192,66 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # 4. Validate the proposed change.
       - name: Run ESLint
         run: npm run lint
 
       - name: Build production
         run: npm run build
 
+      # 5. Merge using the dummy account token.
       - name: Merge as YukimeChu
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           DUMMY_TOKEN: ${{ secrets.DUMMY_TOKEN }}
           PR_NUMBER: ${{ steps.create_pr.outputs.number }}
           EXPECTED_BRANCH: ${{ steps.create_pr.outputs.branch }}
         with:
+          github-token: ${{ secrets.DUMMY_TOKEN }}
           script: |
             if (!process.env.DUMMY_TOKEN) {
               throw new Error("DUMMY_TOKEN is missing");
             }
 
-            const client = github.getOctokit(
-              process.env.DUMMY_TOKEN
-            );
-
             const { owner, repo } = context.repo;
             const number = Number(process.env.PR_NUMBER);
 
+            if (!Number.isInteger(number) || number <= 0) {
+              throw new Error("Invalid PR number");
+            }
+
             const { data: pr } =
-              await client.rest.pulls.get({
-                owner, repo, pull_number: number
+              await github.rest.pulls.get({
+                owner,
+                repo,
+                pull_number: number
               });
 
+            // Verify PR identity and destination.
             if (
               pr.user.login.toLowerCase() !== "21xthserenade" ||
               pr.base.ref !== "main" ||
               pr.head.ref !== process.env.EXPECTED_BRANCH ||
-              pr.state !== "open"
+              pr.state !== "open" ||
+              pr.draft
             ) {
               throw new Error("PR identity validation failed");
             }
 
-            const result = await client.rest.pulls.merge({
-              owner,
-              repo,
-              pull_number: number,
-              sha: pr.head.sha,
-              merge_method: "squash"
-            });
+            // Merge as YukimeChu.
+            const result =
+              await github.rest.pulls.merge({
+                owner,
+                repo,
+                pull_number: number,
+                sha: pr.head.sha,
+                merge_method: "squash"
+              });
 
             if (!result.data.merged) {
               throw new Error("Merge was not confirmed");
             }
 
-            core.notice(`Merged PR #${number}`);
+            core.notice(
+              `Successfully merged PR #${number}`
+            );

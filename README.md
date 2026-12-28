@@ -1,4 +1,4 @@
-# Love Letter Surprise 💌
+# Lovely Letter Surprise 💌
 
 An interactive, animated love-letter web experience built as a personal surprise. The visitor is greeted by a wax-sealed envelope, opens it to read a multi-page handwritten letter, and is rewarded with a blooming night-garden finale full of flowers and floating hearts.
 

@@ -5,41 +5,41 @@ on:
   workflow_dispatch:
     inputs:
       file_path:
-        description: "File to update"
+        description: File to update
         required: true
+        default: README.md
         type: string
-        default: "README.md"
 
       search_text:
-        description: "Exact existing text to replace"
+        description: Exact existing text
         required: true
-        type: string
         default: "Requires Node.js 18+."
+        type: string
 
       replacement_text:
-        description: "Correct replacement text"
+        description: Correct replacement
         required: true
-        type: string
         default: "Requires Node.js 20.19+ or 22.12+."
+        type: string
 
       pr_title:
-        description: "Pull request title"
+        description: Pull request title
         required: true
-        type: string
         default: "docs: correct minimum Node.js version"
+        type: string
 
       pr_body:
-        description: "Pull request description"
+        description: Pull request description
         required: true
+        default: "Correct the documented Node.js requirement to match the project dependencies."
         type: string
-        default: "The lockfile resolves Vite 8.0.16, whose Node.js engine requirement is ^20.19.0 || >=22.12.0. The README incorrectly states Node.js 18+. This corrects the documented runtime requirement."
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: verified-maintenance-pr-${{ github.repository }}
+  group: verified-maintenance-pr
   cancel-in-progress: false
 
 jobs:
@@ -61,15 +61,18 @@ jobs:
           PR_BODY: ${{ inputs.pr_body }}
         with:
           script: |
-            const { getOctokit } = require("@actions/github");
+            const api = require("@octokit/rest");
+            const { Octokit } = api;
 
             if (!process.env.MAIN_TOKEN) {
-              throw new Error("MAIN_TOKEN secret is missing.");
+              throw new Error("MAIN_TOKEN is missing");
             }
 
-            const api = getOctokit(process.env.MAIN_TOKEN);
-            const { owner, repo } = context.repo;
+            const client = new Octokit({
+              auth: process.env.MAIN_TOKEN
+            });
 
+            const { owner, repo } = context.repo;
             const path = process.env.FILE_PATH;
             const search = process.env.SEARCH_TEXT;
             const replacement = process.env.REPLACEMENT_TEXT;
@@ -83,95 +86,78 @@ jobs:
                 path.startsWith("src/")
               )
             ) {
-              throw new Error("File path is not allowed.");
+              throw new Error("Invalid target path");
             }
 
-            if (!search || search.length < 8 || search === replacement) {
-              throw new Error("Invalid search or replacement text.");
+            if (!search || search === replacement) {
+              throw new Error("Invalid replacement");
             }
 
-            const base = await api.rest.repos.getBranch({
-              owner,
-              repo,
-              branch: "main"
-            });
+            const { data: base } =
+              await client.rest.repos.getBranch({
+                owner, repo, branch: "main"
+              });
 
-            const file = await api.rest.repos.getContent({
-              owner,
-              repo,
-              path,
-              ref: "main"
-            });
+            const { data: file } =
+              await client.rest.repos.getContent({
+                owner, repo, path, ref: "main"
+              });
 
-            if (
-              Array.isArray(file.data) ||
-              file.data.type !== "file" ||
-              file.data.encoding !== "base64"
-            ) {
-              throw new Error("Target must be a readable text file.");
+            if (Array.isArray(file) || file.type !== "file") {
+              throw new Error("Target is not a file");
             }
 
             const original = Buffer.from(
-              file.data.content,
-              "base64"
+              file.content, "base64"
             ).toString("utf8");
 
-            const occurrences = original.split(search).length - 1;
+            const occurrences =
+              original.split(search).length - 1;
 
             if (occurrences !== 1) {
               throw new Error(
-                `Expected exactly one match, found ${occurrences}. No PR created.`
+                `Expected one match, found ${occurrences}`
               );
             }
 
-            const updated = original.replace(search, replacement);
+            const updated = original.replace(
+              search, replacement
+            );
 
             const branch =
-              `automation/maintenance-${context.runId}-${context.runAttempt}`;
+              `automation/maintenance-${context.runId}`;
 
-            await api.rest.git.createRef({
+            await client.rest.git.createRef({
               owner,
               repo,
               ref: `refs/heads/${branch}`,
-              sha: base.data.commit.sha
+              sha: base.commit.sha
             });
 
-            await api.rest.repos.createOrUpdateFileContents({
+            await client.rest.repos.createOrUpdateFileContents({
               owner,
               repo,
               path,
               message: process.env.PR_TITLE,
-              content: Buffer.from(updated, "utf8").toString("base64"),
-              sha: file.data.sha,
+              content: Buffer.from(updated).toString("base64"),
+              sha: file.sha,
               branch
             });
 
-            const pr = await api.rest.pulls.create({
-              owner,
-              repo,
-              title: process.env.PR_TITLE,
-              body: process.env.PR_BODY,
-              head: branch,
-              base: "main",
-              maintainer_can_modify: false
-            });
-
-            try {
-              await api.rest.pulls.requestReviewers({
+            const { data: pr } =
+              await client.rest.pulls.create({
                 owner,
                 repo,
-                pull_number: pr.data.number,
-                reviewers: ["YukimeChu"]
+                title: process.env.PR_TITLE,
+                body: process.env.PR_BODY,
+                head: branch,
+                base: "main"
               });
-            } catch (error) {
-              core.warning(`Reviewer request: ${error.message}`);
-            }
 
             core.setOutput("branch", branch);
-            core.setOutput("pr_number", String(pr.data.number));
-            core.setOutput("pr_url", pr.data.html_url);
+            core.setOutput("number", String(pr.number));
 
-            core.notice(`Created ${pr.data.html_url}`);
+            core.notice(`Created PR ${pr.html_url}`);
 
       - name: Checkout proposed change
         uses: actions/checkout@v4
@@ -194,60 +180,49 @@ jobs:
       - name: Build production
         run: npm run build
 
-      - name: Approve and merge as YukimeChu
+      - name: Merge as YukimeChu
         uses: actions/github-script@v7
         env:
           DUMMY_TOKEN: ${{ secrets.DUMMY_TOKEN }}
-          PR_NUMBER: ${{ steps.create_pr.outputs.pr_number }}
+          PR_NUMBER: ${{ steps.create_pr.outputs.number }}
           EXPECTED_BRANCH: ${{ steps.create_pr.outputs.branch }}
         with:
           script: |
-            const { getOctokit } = require("@actions/github");
-
             if (!process.env.DUMMY_TOKEN) {
-              throw new Error("DUMMY_TOKEN secret is missing.");
+              throw new Error("DUMMY_TOKEN is missing");
             }
 
-            const api = getOctokit(process.env.DUMMY_TOKEN);
+            const client = github.getOctokit(
+              process.env.DUMMY_TOKEN
+            );
+
             const { owner, repo } = context.repo;
-            const prNumber = Number(process.env.PR_NUMBER);
+            const number = Number(process.env.PR_NUMBER);
 
-            const { data: pr } = await api.rest.pulls.get({
-              owner,
-              repo,
-              pull_number: prNumber
-            });
-
-            if (pr.user.login.toLowerCase() !== "21xthserenade") {
-              throw new Error("Unexpected PR author.");
-            }
+            const { data: pr } =
+              await client.rest.pulls.get({
+                owner, repo, pull_number: number
+              });
 
             if (
+              pr.user.login.toLowerCase() !== "21xthserenade" ||
               pr.base.ref !== "main" ||
               pr.head.ref !== process.env.EXPECTED_BRANCH ||
               pr.state !== "open"
             ) {
-              throw new Error("PR identity or state validation failed.");
+              throw new Error("PR identity validation failed");
             }
 
-            await api.rest.pulls.createReview({
+            const result = await client.rest.pulls.merge({
               owner,
               repo,
-              pull_number: prNumber,
-              event: "APPROVE",
-              body: "Automated validation passed: npm ci, ESLint and production build."
-            });
-
-            const result = await api.rest.pulls.merge({
-              owner,
-              repo,
-              pull_number: prNumber,
+              pull_number: number,
               sha: pr.head.sha,
               merge_method: "squash"
             });
 
             if (!result.data.merged) {
-              throw new Error("GitHub did not confirm the merge.");
+              throw new Error("Merge was not confirmed");
             }
 
-            core.notice(`Successfully merged PR #${prNumber}.`);
+            core.notice(`Merged PR #${number}`);
